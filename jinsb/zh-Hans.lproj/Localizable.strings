@@ -108,7 +108,7 @@
 "Horizontal offset" = "左右偏移";
 "Show upload" = "显示上传";
 "Show download" = "显示下载";
-"Automatic is \"beside the bell\" on the iPhone Duo and one line at the top elsewhere; the layout is chosen when the tweak starts. Text size, text weight, distance, the horizontal offset and the two switches belong to the one-line layout and apply at once. The stay-on-screen switch takes effect at the next injection: the readout then keeps counting while jinsb is not in the background." = "“自动”在 iPhone Duo 上显示在铃铛旁边，在其他设备上为顶部单行；布局在插件启动时确定。字号、文字粗细、上下距离、左右偏移和上传/下载开关只用于单行布局，立即生效。“退出 app 后继续显示”在下次注入时生效：之后 jinsb 不在后台也照常计数。";
+"Automatic is \"beside the bell\" on the iPhone Duo and one line at the top elsewhere; the layout is chosen when the tweak starts. Text size, text weight, distance, the horizontal offset and the two switches belong to the one-line layout and apply at once." = "“自动”在 iPhone Duo 上显示在铃铛旁边，在其他设备上为顶部单行；布局在插件启动时确定。字号、文字粗细、上下距离、左右偏移和上传/下载开关只用于单行布局，立即生效。";
 "Dock on the left" = "程序坞在左侧";
 "Make room in the icon grid" = "为图标网格留出空间";
 "Reachability" = "便捷访问";
