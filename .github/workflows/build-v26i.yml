@@ -1,0 +1,75 @@
+name: build-jinsb-nethud-v26i
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: |
+          ls /Applications | grep -i xcode || true
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version || true
+
+      - name: Install theos
+        run: |
+          set -e
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          ls "$HOME/theos/bin" | head
+
+      - name: Rebuild NetHUD tweak asm
+        run: |
+          set -e
+          zsh tools/add_tweak.sh tweak_sources/NetHUD NetHUD
+          ls -l jinsb/Tweaks/NetHUD/
+
+      - name: Regenerate stay.json and inline source
+        run: |
+          set -e
+          python3 tools/make_stay.py
+          python3 tools/make_source.py source --inline jinsb/default_source.json || echo "make_source skipped"
+
+      - name: Build app
+        run: |
+          set -e
+          xcodebuild -project jinsb.xcodeproj -scheme jinsb -configuration Debug \
+            -sdk iphoneos -derivedDataPath build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO \
+            PRODUCT_BUNDLE_IDENTIFIER=com.34306.jinsb \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -60
+
+      - name: Package ipa
+        run: |
+          set -e
+          rm -rf out && mkdir -p out/Payload
+          cp -R build/Build/Products/Debug-iphoneos/jinsb.app out/Payload/
+          APP=out/Payload/jinsb.app
+          rm -rf "$APP/Metadata.appintents"
+          find "$APP" -name "nlu.appintents" -type d -exec rm -rf {} + 2>/dev/null || true
+          cd out && zip -qry jinsb-unsigned.ipa Payload && ls -l jinsb-unsigned.ipa
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Payload/jinsb.app/Info.plist || true
+
+      - name: Commit ipa back to repo
+        run: |
+          set -e
+          mkdir -p dist
+          cp out/jinsb-unsigned.ipa dist/jinsb-v26-unsigned.ipa
+          git config user.name "ci-bot"
+          git config user.email "ci@users.noreply.github.com"
+          git add -f dist/jinsb-v26-unsigned.ipa
+          git commit -m "build: jinsb 2.6.0 nethud unsigned ipa [skip ci]" || true
+          git pull --rebase origin main || true
+          git push origin HEAD:main
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jinsb-unsigned-ipa
+          path: out/jinsb-unsigned.ipa

@@ -7,6 +7,13 @@
 #import <string.h>
 #import <unistd.h>
 
+// jinsb: same override as krw_ext.m / krw_ane_read.m. The iPhoneOS 26.5 SDK still
+// reports the pre-24B156 vm_statistics64 size (0x3e words); the 24B156 kernel
+// copyouts 0x68 words. Without this the bulk host_statistics cache buffers are
+// undersized and the relay prime fails / smashes the caller stack.
+#undef HOST_VM_INFO64_COUNT
+#define HOST_VM_INFO64_COUNT 0x68
+
 static NSString *const KRWBulkErrorDomain = @"com.0xjohnny.krw";
 static const uint64_t kBulkPageSize = 0x4000ULL;
 static const NSUInteger kBulkPrimeCalls = 16;
@@ -18,8 +25,6 @@ static const uint64_t kBulkSessionLimitMilliseconds =
 static const size_t kObservedWriteBufferLimit = 1U << 20;
 #endif
 
-_Static_assert(HOST_VM_INFO64_COUNT == 0x68,
-               "24B156 HOST_VM_INFO64 count changed");
 
 static BOOL BulkUsesComposedExactWrite(const KRWTarget *target) {
     return target && target->transientZeroWrite;

@@ -393,12 +393,20 @@ static void nhNoteStringView(UILabel *view, id attributes) {
 // the legible status bar colour the system computes for whatever is behind the top of the screen
 // (-[STUIStatusBarStringView applyStyleAttributes:], attribute "textColor").
 static CGFloat kFontSize = 9.0;
+static CGFloat kFontWeight = 0.0;                   // jinsb: UIFontWeightRegular; a setting of the app's "Tweaks" tab
 static CGFloat kTopOffset = 2.0;                // distance from the very top of the screen
+static CGFloat kXOffset = 0.0;                  // jinsb: sideways shift of the line, from the centre of the screen
+static BOOL kShowUp = YES, kShowDown = YES;     // jinsb: which of the two numbers the line shows
 static UIWindow *nhWindow;
 static UILabel *nhLine;
 static UIColor *nhAdaptive;                      // the last colour the system computed
 static NSString *nhLineText;
 static CGFloat nhLineWidth = -1, nhHostWidth = -1;
+
+// jinsb: the line's font - size and weight from the settings
+static UIFont *nhClassicFont(void) {
+    return [UIFont systemFontOfSize:kFontSize weight:kFontWeight];
+}
 
 // as in nethudtweak
 static NSString *nhClassicFormat(unsigned long long bytesPerSecond) {
@@ -406,6 +414,15 @@ static NSString *nhClassicFormat(unsigned long long bytesPerSecond) {
     if (b < 1024.0) return [NSString stringWithFormat:@"%.0f B/s", b];
     if (b < 1048576.0) return [NSString stringWithFormat:@"%.1f KB/s", b / 1024.0];
     return [NSString stringWithFormat:@"%.2f MB/s", b / 1048576.0];
+}
+
+// jinsb: the line can show the upload, the download or both (a setting of the app's "Tweaks" tab)
+static NSString *nhClassicText(unsigned long long up, unsigned long long down) {
+    NSMutableString *s = [NSMutableString string];
+    if (kShowUp) [s appendFormat:@"↑ %@", nhClassicFormat(up)];
+    if (kShowUp && kShowDown) [s appendString:@"  "];
+    if (kShowDown) [s appendFormat:@"↓ %@", nhClassicFormat(down)];
+    return s;
 }
 
 // SpringBoard has more scenes than the one of its interface (the Dynamic Island and its curtain have their own, and
@@ -427,7 +444,9 @@ static void nhClassicLayout(BOOL force) {
     if (!force && host == nhHostWidth) return;
     if (force) { [nhLine sizeToFit]; nhLineWidth = nhLine.bounds.size.width + 6.0; }
     nhHostWidth = host;
-    nhLine.frame = CGRectMake((host - nhLineWidth) / 2.0, kTopOffset, nhLineWidth, nhLine.bounds.size.height);
+    CGFloat x = (host - nhLineWidth) / 2.0 + kXOffset;          // jinsb: the line can be moved off the centre
+    if (x < 0) x = 0; else if (x > host - nhLineWidth) x = host - nhLineWidth;
+    nhLine.frame = CGRectMake(x, kTopOffset, nhLineWidth, nhLine.bounds.size.height);
 }
 
 static void nhClassicSetColor(UIColor *c) {
@@ -479,7 +498,7 @@ static void nhClassicTick(void) {
     nhReadCounters(&rx, &tx);
     unsigned long long down = rx > nhRx ? rx - nhRx : 0, up = tx > nhTx ? tx - nhTx : 0;
     nhRx = rx; nhTx = tx;
-    NSString *text = [NSString stringWithFormat:@"↑ %@  ↓ %@", nhClassicFormat(up), nhClassicFormat(down)];
+    NSString *text = nhClassicText(up, down);
     @try {
         BOOL changed = ![text isEqualToString:nhLineText];
         if (changed) { nhLineText = text; nhLine.text = text; }
@@ -491,8 +510,19 @@ static void nhClassicTick(void) {
 // jinsb: size and position of the line are settings of the app's "Tweaks" tab
 static void nhClassicSettings(void) {
     double size = rl_pref_double("NetHUD", "fontSize"), top = rl_pref_double("NetHUD", "topOffset");
+    double xoff = rl_pref_double("NetHUD", "xOffset");
     if (size >= 5) kFontSize = size;
     if (top >= 0) kTopOffset = top;
+    kXOffset = xoff;                                            // may be negative: to the left of the centre
+    switch (rl_pref_choice("NetHUD", "weight")) {              // 0 Regular .. 5 Black
+        case 1: kFontWeight = UIFontWeightMedium; break;
+        case 2: kFontWeight = UIFontWeightSemibold; break;
+        case 3: kFontWeight = UIFontWeightBold; break;
+        case 4: kFontWeight = UIFontWeightHeavy; break;
+        default: kFontWeight = UIFontWeightRegular; break;
+    }
+    kShowUp = rl_pref_bool("NetHUD", "showUp");
+    kShowDown = rl_pref_bool("NetHUD", "showDown");
 }
 #else
 static void nhClassicSettings(void) {}
@@ -515,7 +545,7 @@ static void nhClassicSetup(void) {
     nhWindow.rootViewController = controller;
 
     nhLine = [[UILabel alloc] init];
-    nhLine.font = [UIFont systemFontOfSize:kFontSize];
+    nhLine.font = nhClassicFont();
     nhLine.textAlignment = NSTextAlignmentCenter;
     nhLine.textColor = nhAdaptive ?: [UIColor whiteColor];
     nhLine.numberOfLines = 1;
@@ -525,12 +555,12 @@ static void nhClassicSetup(void) {
     [controller.view addSubview:nhLine];
     nhWindow.hidden = NO;
 #ifdef RL_TWEAK_H
-    rl_when_app_gone(nhWindow, @selector(setHidden:), YES);     // the numbers must not stand still on screen when the app is gone
+    rl_when_app_gone(nhWindow, @selector(setHidden:), YES);   // the numbers must not stand still on screen when the app is gone
 #endif
     nhClassicLayout(YES);
     NSLog(@"[NetHUD] classic form: one line at the top (window %.0f wide, line %.0f wide)", nhHostWidth, nhLineWidth);
 #ifdef RL_TWEAK_H
-    rl_pref_changed("NetHUD", ^{ nhClassicSettings(); nhLine.font = [UIFont systemFontOfSize:kFontSize]; nhClassicLayout(YES); });
+    rl_pref_changed("NetHUD", ^{ nhClassicSettings(); nhLine.font = nhClassicFont(); nhClassicLayout(YES); });
 #endif
 }
 

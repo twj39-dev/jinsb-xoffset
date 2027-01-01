@@ -44,8 +44,12 @@ static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
         @"NetHUD": @[
             CH(@"form", @"Layout", @"Automatic", @"Automatic", @"Beside the bell", @"One line at the top"),
             SL(@"fontSize", @"Text size", 9, 6, 14, 0.5),
-            SL(@"topOffset", @"Distance from the top", 2, 0, 80, 1),
-            NOTE(@"Automatic is \"beside the bell\" on the iPhone Duo and one line at the top elsewhere; the layout is chosen when the tweak starts. Text size and distance belong to the one-line layout and apply at once."),
+            CH(@"weight", @"Text weight", @"Regular", @"Regular", @"Medium", @"Semibold", @"Bold", @"Heavy"),
+            SL(@"topOffset", @"Distance from the top", 2, 0, 120, 1),
+            SL(@"xOffset", @"Horizontal offset", 0, -160, 160, 1),
+            SW(@"showUp", @"Show upload", YES),
+            SW(@"showDown", @"Show download", YES),
+            NOTE(@"Automatic is \"beside the bell\" on the iPhone Duo and one line at the top elsewhere; the layout is chosen when the tweak starts. Text size, text weight, distance, the horizontal offset and the two switches belong to the one-line layout and apply at once."),
         ],
         @"DuoMirror": @[
             SW(@"leftHanded", @"Dock on the left", YES),

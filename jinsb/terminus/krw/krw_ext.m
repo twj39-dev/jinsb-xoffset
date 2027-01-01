@@ -8,6 +8,11 @@
 #import <mach/mach.h>
 #import <mach/mach_time.h>
 
+// jinsb: the SDK in use (Xcode 26, iPhoneOS 26.5) still describes the pre-24B156
+// vm_statistics64 layout (0x3e words). The device kernel of 24B156 reports 0x68.
+#undef HOST_VM_INFO64_COUNT
+#define HOST_VM_INFO64_COUNT 0x68
+
 @interface KRWContext (ExtBulk)
 - (NSURL *)kernelcacheCacheURLForMachine:(NSString *)machine build:(NSString *)build;
 - (BOOL)downloadKernelcacheToURL:(NSURL *)url machine:(NSString *)machine build:(NSString *)build;
