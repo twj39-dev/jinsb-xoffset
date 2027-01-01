@@ -4,6 +4,15 @@ const beside = () => { const form = pref("form"); return form === "Beside the be
 if (beside()) throw new Error(WHY);
 const VIEW = "STUIStatusBarStringView", number = (key, least, other) => { const n = Number(pref(key)); return n >= least ? n : other; };
 const text = n => (n < 1024 ? n.toFixed(0) + " B/s" : n < 1048576 ? (n / 1024).toFixed(1) + " KB/s" : (n / 1048576).toFixed(2) + " MB/s");
+// jinsb: the text weight, the horizontal offset and the two numbers are settings of the app's "Tweaks" tab, as in Tweak.x
+const WEIGHTS = { Regular: 0, Medium: 0.23, Semibold: 0.3, Bold: 0.4, Heavy: 0.56 };
+let weight = 0, shift = 0, showsUp = true, showsDown = true, wasUp = 0, wasDown = 0;
+function settings() {
+  const w = WEIGHTS[pref("weight")]; weight = w === undefined ? 0 : w;
+  const s = Number(pref("xOffset")); shift = Number.isFinite(s) ? Math.max(-160, Math.min(160, s)) : 0;
+  showsUp = pref("showUp") !== false; showsDown = pref("showDown") !== false;
+}
+
 
 // SpringBoard has more scenes than that of its interface: the line belongs into one with the role of an application.
 function scene() {
@@ -22,10 +31,11 @@ label.setTextAlignment_(1); label.setTextColor_(cls("UIColor").whiteColor()); la
 
 function layout(again) {                          // centred in the root view, which turns with the interface
   const room = page.view().bounds()[2]; if (!again && room === host) return; if (again) { label.sizeToFit(); wide = label.bounds()[2] + 6; }
-  host = room; label.setFrame_([(room - wide) / 2, number("topOffset", 0, 2), wide, label.bounds()[3]]);
+  host = room; label.setFrame_([Math.max(0, Math.min(room - wide, (room - wide) / 2 + shift)), number("topOffset", 0, 2), wide, label.bounds()[3]]);   // jinsb: the line can be moved off the centre
 }
-const write = (up, down) => { const now = "↑ " + text(up) + "  ↓ " + text(down), other = now !== words; if (other) { words = now; label.setText_(now); } layout(other); };
-const looks = () => { label.setFont_(cls("UIFont").systemFontOfSize_(number("fontSize", 5, 9))); layout(true); };
+const phrase = (up, down) => { const parts = []; if (showsUp) parts.push("↑ " + text(up)); if (showsDown) parts.push("↓ " + text(down)); return parts.join("  "); };   // jinsb: the line can show the upload, the download or both
+const write = (up, down) => { wasUp = up; wasDown = down; const now = phrase(up, down), other = now !== words; if (other) { words = now; label.setText_(now); } layout(other); };
+const looks = () => { label.setFont_(cls("UIFont").systemFontOfSize_weight_(number("fontSize", 5, 9), weight)); layout(true); };   // jinsb: size and weight
 function paint(attributes) { coloured = Date.now(); const c = attributes.valueForKey_("textColor"); if (!c || !c.isKindOfClass_(cls("UIColor")) || colour && c.isEqual_(colour)) return; colour = c; label.setTextColor_(c); }
 
 // The colour is the one the system computes for the status bar. Style updates come in bursts: one counts for all, the last one too.
@@ -41,5 +51,5 @@ every(1, () => {
   }
   const now = traffic(), t = Date.now(), seconds = Math.max(0.5, (t - at) / 1000), down = Math.max(0, now[0] - last[0]) / seconds, up = Math.max(0, now[1] - last[1]) / seconds; last = now; at = t; write(up, down);
 });
-write(0, 0); looks(); window.setHidden_(false); onPrefs(() => { if (beside()) quit(WHY); else looks(); });
+settings(); write(0, 0); looks(); window.setHidden_(false); onPrefs(() => { if (beside()) quit(WHY); else { settings(); write(wasUp, wasDown); looks(); } });
 onSwitch(on => { if (on) { last = traffic(); at = Date.now(); } window.setHidden_(!on); });
